@@ -3,9 +3,24 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      colors: {
+        obsidian: '#0A0D12',
+        slatepanel: '#121720',
+        slatecard: '#171E29',
+        borderline: '#252F3F',
+        ice: '#F1F5F9',
+        mist: '#94A3B8',
+        dim: '#8A9BB0',
+        obsamber: '#E8A838',
+        'obsamber-hover': '#F0B954',
+        glacial: '#56C2E8',
+      },
       fontFamily: {
+        headline: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        body: ['"Inter"', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'monospace'],
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out',

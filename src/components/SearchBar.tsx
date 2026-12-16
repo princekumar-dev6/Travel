@@ -24,6 +24,7 @@ interface SearchBarProps {
   onDetectOrigin: () => void;
   onSetCustomOrigin: (place: PlaceSearchResult) => void;
   onOpenWishlist: () => void;
+  onGoHome: () => void;
 }
 
 export const FEATURED_DESTINATIONS: PlaceSearchResult[] = [
@@ -86,6 +87,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onDetectOrigin,
   onSetCustomOrigin,
   onOpenWishlist,
+  onGoHome,
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
@@ -147,13 +149,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       className="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-col gap-2 pointer-events-none"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        {/* Top Row on Mobile / Left Side on Tablet+ : Brand + Search Input + Mobile Saved */}
+        {/* Top Row on Mobile / Left Side on Tablet+ : Brand + Search Input */}
         <div className="flex items-center gap-2 flex-1 sm:max-w-xl min-w-0 pointer-events-auto">
-          <div className="hidden md:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl shadow-2xl shrink-0">
+          <button
+            type="button"
+            onClick={onGoHome}
+            title="Back to TerraVista Home"
+            className="flex items-center gap-2 px-2.5 md:px-3.5 py-2.5 rounded-2xl bg-slate-950/95 hover:bg-slate-900 border border-white/20 hover:border-sky-400/60 backdrop-blur-xl shadow-2xl shrink-0 transition text-left"
+          >
             <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center text-slate-950 shadow-lg shadow-sky-500/30">
               <Compass className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <div>
+            <div className="hidden md:block">
               <div className="font-display font-bold text-sm leading-none tracking-tight text-white">
                 TerraVista
               </div>
@@ -161,7 +168,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 3D Open Explorer
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Main Search Box */}
           <div className="relative flex-1 min-w-0">

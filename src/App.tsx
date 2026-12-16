@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DestinationPanel } from './components/DestinationPanel';
+import { LandingPage } from './components/LandingPage';
 import { LandingShowcase } from './components/LandingShowcase';
 import { NearbyStrip } from './components/NearbyStrip';
 import { SearchBar } from './components/SearchBar';
@@ -49,6 +50,7 @@ import {
   buildTripShareUrl,
   parseInitialShareHash,
 } from './utils/shareLink';
+import { updatePageSeo } from './utils/seo';
 
 const DEFAULT_ORIGIN: OriginLocation = {
   name: 'New Delhi, India',
@@ -58,6 +60,9 @@ const DEFAULT_ORIGIN: OriginLocation = {
 };
 
 export function App() {
+  const [viewMode, setViewMode] = useState<'landing' | 'explorer'>(() =>
+    parseInitialShareHash() ? 'explorer' : 'landing'
+  );
   const [mapStyle, setMapStyle] = useState<MapStyleMode>('satellite3d');
   const [origin, setOrigin] = useState<OriginLocation>(DEFAULT_ORIGIN);
   const [recentSearches, setRecentSearches] = useState<PlaceSearchResult[]>([]);
@@ -175,8 +180,10 @@ export function App() {
       // Check zero-backend shareable URL hash (#place=... or #trip=...)
       const shared = parseInitialShareHash();
       if (shared?.kind === 'place') {
+        setViewMode('explorer');
         explorePlace(shared.place, resolvedOrigin);
       } else if (shared?.kind === 'trip') {
+        setViewMode('explorer');
         const newTrip = await createTrip(shared.tripName);
         for (const s of shared.stops) {
           await toggleStopInTrip(newTrip.id, {
@@ -201,6 +208,19 @@ export function App() {
       }
     })();
   }, [hydrateTrips, explorePlace]);
+
+  // Dynamic SEO title & meta description per active destination
+  useEffect(() => {
+    if (viewMode === 'landing' || !selectedPlace) {
+      updatePageSeo();
+      return;
+    }
+    updatePageSeo({
+      placeName: selectedPlace.name,
+      displayName: selectedPlace.displayName,
+      summary: intel?.summary,
+    });
+  }, [viewMode, selectedPlace, intel?.summary]);
 
   // Virtual Tour Auto-Play timer
   useEffect(() => {
@@ -453,6 +473,18 @@ export function App() {
       ? activeTripStops[tourStopIndex]
       : null;
 
+  if (viewMode === 'landing') {
+    return (
+      <LandingPage
+        onLaunchGlobe={() => setViewMode('explorer')}
+        onExplorePlace={(place) => {
+          setViewMode('explorer');
+          handleSelectPlace(place);
+        }}
+      />
+    );
+  }
+
   return (
     <main className="relative w-screen h-[100dvh] overflow-hidden bg-slate-950 select-none">
       {/* Full-Bleed Interactive 3D World Globe & Terrain Map */}
@@ -512,6 +544,10 @@ export function App() {
         onDetectOrigin={handleDetectOrigin}
         onSetCustomOrigin={handleSetCustomOrigin}
         onOpenWishlist={() => setPlannerOpen(true)}
+        onGoHome={() => {
+          setIsTourPlaying(false);
+          setViewMode('landing');
+        }}
       />
 
       {/* Photo-Backed Landing Showcase when browsing the full 3D Globe */}

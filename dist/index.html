@@ -1,19 +1,139 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>TerraVista — Visual 3D World Travel Explorer</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>
+      TerraVista — Interactive 3D World Travel Explorer &amp; Offline Trip Planner
+    </title>
+    <meta
+      name="description"
+      content="Explore any city or region on Earth in living 3D terrain. Discover real destination photos, why places are famous, top activities, live weather, road routes, and plan private multi-stop trips locally in your browser — 100% free with zero login."
+    />
+    <meta
+      name="keywords"
+      content="3D travel map, interactive world globe, visual travel planner, Himachal Pradesh 3D map, free offline trip planner, IndexedDB travel app, open source travel explorer, best places to visit, virtual travel tour"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#020617" />
+    <link rel="canonical" href="https://terravista.app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TerraVista" />
+    <meta property="og:url" content="https://terravista.app/" />
+    <meta
+      property="og:title"
+      content="TerraVista — Explore the World in Living 3D Before You Pack"
+    />
+    <meta
+      property="og:description"
+      content="Fly across a 3D Earth globe into real mountain terrain, explore curated photo galleries, discover why destinations are famous, and save private trips locally with zero login."
+    />
+    <meta property="og:image" content="https://terravista.app/og-cover.svg" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="TerraVista — Interactive 3D World Travel Explorer"
+    />
+    <meta
+      name="twitter:description"
+      content="Visual-first 3D globe travel discovery, real photos, top spots, seasonal weather charts, and private IndexedDB trip planning."
+    />
+    <meta name="twitter:image" content="https://terravista.app/og-cover.svg" />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-CPo7cCE4.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Cu4He95f.css">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data: WebApplication + FAQPage JSON-LD -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "TerraVista",
+            "url": "https://terravista.app/",
+            "applicationCategory": "TravelApplication",
+            "operatingSystem": "Web Browser (Desktop, Tablet, Mobile)",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "description": "Visual-first 3D world travel explorer and privacy-first multi-stop trip planner powered by open data and browser IndexedDB with zero login required.",
+            "featureList": [
+              "Interactive 3D World Globe with 3D Mountain Terrain",
+              "Global Destination Search & Origin-to-Destination Route Animation",
+              "Real Wikimedia Photo Galleries & KartaView Street-Level View",
+              "Why It's Famous Highlights & Visual Activity Cards",
+              "Live Weather, Local Time, Golden Hour & 12-Month Season Chart",
+              "Private Multi-Trip Planner stored locally in IndexedDB",
+              "Downloadable Trip Postcard PNG & Zero-Backend Share Links"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is TerraVista free and do I need to create an account?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, TerraVista is 100% free and requires zero sign-up or login. You can immediately explore the 3D globe, inspect destinations, and build multi-stop trips without sharing personal data."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How are my saved trips and visited places stored without a database?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "TerraVista uses your browser's built-in IndexedDB storage to save your multi-stop trips, personal notes, visited places, and destination caches privately on your device. You can also export or import JSON backups anytime."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where do the photos, maps, routes, and travel guides come from?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "TerraVista combines open-source and public travel datasets including MapLibre GL JS, OpenStreetMap, AWS Open Terrain elevation tiles, Wikipedia, Wikivoyage, Wikimedia Commons, OSRM routing, Open-Meteo weather, and KartaView street-level imagery."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I explore regions like Himachal Pradesh and plan road trips between towns?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Searching a region like Himachal Pradesh flies you into 3D Himalayan terrain, surfaces top spots like Shimla, Manali, Dharamshala, and Kullu, shows real road distances, elevation climb profiles, and lets you play a 3D Virtual Tour of your itinerary."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-D_70U41E.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CoVOUmKG.css">
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased overflow-hidden selection:bg-sky-500/30">
+  <body
+    class="bg-obsidian text-ice font-body antialiased selection:bg-obsamber/25 selection:text-ice"
+  >
     <div id="root"></div>
   </body>
 </html>
