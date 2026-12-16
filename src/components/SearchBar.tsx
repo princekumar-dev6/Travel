@@ -144,12 +144,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div
       ref={wrapperRef}
-      className="fixed top-4 left-4 right-4 z-30 flex flex-col gap-2.5 pointer-events-none"
+      className="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-col gap-2 pointer-events-none"
     >
-      <div className="flex items-center justify-between gap-2">
-        {/* Left: Brand + Search Input */}
-        <div className="flex items-center gap-2 flex-1 max-w-xl min-w-0 pointer-events-auto">
-          <div className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl shadow-2xl shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {/* Top Row on Mobile / Left Side on Tablet+ : Brand + Search Input + Mobile Saved */}
+        <div className="flex items-center gap-2 flex-1 sm:max-w-xl min-w-0 pointer-events-auto">
+          <div className="hidden md:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl shadow-2xl shrink-0">
             <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center text-slate-950 shadow-lg shadow-sky-500/30">
               <Compass className="w-4 h-4 stroke-[2.5]" />
             </div>
@@ -164,8 +164,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </div>
 
           {/* Main Search Box */}
-          <div className="relative flex-1">
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 focus-within:border-sky-400/80 backdrop-blur-xl shadow-2xl transition">
+          <div className="relative flex-1 min-w-0">
+            <div className="flex items-center gap-2 px-3 sm:px-3.5 py-2.5 rounded-2xl bg-slate-950/95 border border-white/20 focus-within:border-sky-400/80 backdrop-blur-xl shadow-2xl transition">
               {isSearching ? (
                 <Loader2 className="w-4 h-4 text-sky-400 animate-spin shrink-0" />
               ) : (
@@ -181,10 +181,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 }}
                 placeholder={
                   editingOrigin
-                    ? 'Search your starting city...'
-                    : 'Search any city or region (e.g. Himachal Pradesh)...'
+                    ? 'Search starting city...'
+                    : 'Search city or region (e.g. Himachal)...'
                 }
-                className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"
+                className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none min-w-0"
               />
               {query && (
                 <button
@@ -303,56 +303,58 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </div>
         </div>
 
-        {/* Right: Visited Badge + Origin Picker + Local IndexedDB Saved Trips */}
-        <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
-          {visitedCount > 0 && (
-            <div
-              title="Places you marked as Visited (stored locally in IndexedDB)"
-              className="hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 backdrop-blur-xl text-xs font-semibold text-amber-200 shadow-xl"
-            >
-              <Award className="w-3.5 h-3.5 text-amber-400" />
-              <span>
-                Explored: {visitedCount}{' '}
-                {visitedCount === 1 ? 'Place' : 'Places'}
-                {visitedCountriesCount > 0
-                  ? ` · ${visitedCountriesCount} ${
-                      visitedCountriesCount === 1 ? 'Country' : 'Countries'
-                    }`
-                  : ''}
-              </span>
-            </div>
-          )}
+        {/* Second Row on Mobile / Right Side on Tablet+ : Visited + Origin + Saved */}
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pointer-events-auto">
+          <div className="flex items-center gap-2">
+            {visitedCount > 0 && (
+              <div
+                title="Places you marked as Visited (stored locally in IndexedDB)"
+                className="hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 backdrop-blur-xl text-xs font-semibold text-amber-200 shadow-xl"
+              >
+                <Award className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  Explored: {visitedCount}{' '}
+                  {visitedCount === 1 ? 'Place' : 'Places'}
+                  {visitedCountriesCount > 0
+                    ? ` · ${visitedCountriesCount} ${
+                        visitedCountriesCount === 1 ? 'Country' : 'Countries'
+                      }`
+                    : ''}
+                </span>
+              </div>
+            )}
 
-          <div className="flex items-center rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl shadow-2xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => {
-                setEditingOrigin(true);
-                setDropdownOpen(true);
-              }}
-              title="Change starting city"
-              className="flex items-center gap-1.5 px-3 py-2 text-xs text-slate-200 hover:bg-white/10 transition"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-slate-400 hidden md:inline">From:</span>
-              <span className="font-semibold max-w-[110px] truncate">
-                {origin.name.split(',')[0]}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onDetectOrigin}
-              title="Use my current browser location"
-              className="px-2.5 py-2 border-l border-white/10 text-emerald-400 hover:bg-emerald-500/15 transition"
-            >
-              <Navigation className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl shadow-2xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingOrigin(true);
+                  setDropdownOpen(true);
+                }}
+                title="Change starting city"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs text-slate-200 hover:bg-white/10 transition"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                <span className="text-slate-400 hidden md:inline">From:</span>
+                <span className="font-semibold max-w-[105px] truncate">
+                  {origin.name.split(',')[0]}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onDetectOrigin}
+                title="Use my current browser location"
+                className="px-2.5 py-2 border-l border-white/10 text-emerald-400 hover:bg-emerald-500/15 transition"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={onOpenWishlist}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-950/95 hover:bg-slate-900 border border-white/20 hover:border-sky-400/60 backdrop-blur-xl shadow-2xl text-xs font-semibold text-white transition"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-2xl bg-slate-950/95 hover:bg-slate-900 border border-white/20 hover:border-sky-400/60 backdrop-blur-xl shadow-2xl text-xs font-semibold text-white transition"
           >
             <Bookmark className="w-3.5 h-3.5 text-sky-400" />
             <span>Saved</span>

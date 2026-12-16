@@ -311,9 +311,13 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
       const [minLng, minLat, maxLng, maxLat] = selectedPlace.bbox;
       const w = containerRef.current?.clientWidth ?? 1280;
       const h = containerRef.current?.clientHeight ?? 800;
-      const leftPad = w > 960 ? 380 : Math.floor(w * 0.12);
-      const rightPad = w > 960 ? 60 : 40;
-      const vertPad = Math.min(100, Math.floor(h * 0.14));
+      const isMobile = w < 768;
+      const leftPad = isMobile ? 28 : w > 1024 ? 420 : 380;
+      const rightPad = isMobile ? 28 : 60;
+      const topPad = isMobile ? 110 : Math.min(100, Math.floor(h * 0.14));
+      const bottomPad = isMobile
+        ? Math.floor(h * 0.52)
+        : Math.min(120, Math.floor(h * 0.16));
 
       try {
         map.fitBounds(
@@ -323,8 +327,8 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
           ],
           {
             padding: {
-              top: vertPad,
-              bottom: vertPad,
+              top: topPad,
+              bottom: bottomPad,
               left: leftPad,
               right: rightPad,
             },
@@ -497,19 +501,22 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
       const startTime = performance.now();
 
       const stepVehicle = (now: number) => {
-        if (!vehicleMarkerRef.current) return;
+        if (!vehicleMarkerRef.current || coords.length < 2) return;
         const progress = ((now - startTime) % durationMs) / durationMs;
         const exactIdx = progress * (coords.length - 1);
-        const i0 = Math.floor(exactIdx);
+        const i0 = Math.min(coords.length - 1, Math.max(0, Math.floor(exactIdx)));
         const i1 = Math.min(coords.length - 1, i0 + 1);
+        const p0 = coords[i0];
+        const p1 = coords[i1];
+        if (!p0 || !p1) return;
         const frac = exactIdx - i0;
 
-        const lng = coords[i0][0] + (coords[i1][0] - coords[i0][0]) * frac;
-        const lat = coords[i0][1] + (coords[i1][1] - coords[i0][1]) * frac;
+        const lng = p0[0] + (p1[0] - p0[0]) * frac;
+        const lat = p0[1] + (p1[1] - p0[1]) * frac;
         vMarker.setLngLat([lng, lat]);
 
         if (journey.activeMode === 'arc' && i1 > i0) {
-          const deg = computeBearingDeg(coords[i0], coords[i1]);
+          const deg = computeBearingDeg(p0, p1);
           const svg = vehEl.querySelector('svg');
           if (svg) svg.style.transform = `rotate(${deg}deg)`;
         }
@@ -780,9 +787,9 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
     <div className="relative w-full h-full starfield-bg">
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* Floating Photo Hover Preview Card on Map Pin Hover */}
+      {/* Floating Photo Hover Preview Card on Map Pin Hover (Desktop/Tablet) */}
       {hoveredSpot && (
-        <div className="fixed top-20 right-4 sm:right-20 z-30 w-64 rounded-2xl bg-slate-950/96 border border-sky-400/45 backdrop-blur-2xl shadow-2xl overflow-hidden pointer-events-none animate-fade-in">
+        <div className="hidden md:block fixed top-20 right-4 sm:right-20 z-30 w-64 rounded-2xl bg-slate-950/96 border border-sky-400/45 backdrop-blur-2xl shadow-2xl overflow-hidden pointer-events-none animate-fade-in">
           {hoveredSpot.thumbnailUrl ? (
             <img
               src={hoveredSpot.thumbnailUrl}
@@ -815,8 +822,8 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
         </div>
       )}
 
-      {/* Floating Map & 3D Camera Controls (Bottom Right) */}
-      <div className="absolute bottom-8 right-4 z-20 flex flex-col gap-2">
+      {/* Floating Map & 3D Camera Controls (Top-Right on Mobile, Bottom-Right on Tablet/Desktop) */}
+      <div className="absolute top-[112px] right-3 md:top-auto md:bottom-8 md:right-4 z-20 flex flex-col gap-1.5 md:gap-2">
         <div className="flex flex-col rounded-2xl bg-slate-950/95 border border-white/20 backdrop-blur-xl p-1.5 shadow-2xl gap-1">
           <div className="flex items-center rounded-xl bg-slate-900 border border-white/10 p-0.5">
             <button
@@ -906,7 +913,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
             title="Zoom In"
-            className="p-2 rounded-xl text-slate-200 hover:bg-white/10 transition flex justify-center"
+            className="hidden md:flex p-2 rounded-xl text-slate-200 hover:bg-white/10 transition justify-center"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -914,7 +921,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
             type="button"
             onClick={() => mapRef.current?.zoomOut()}
             title="Zoom Out"
-            className="p-2 rounded-xl text-slate-200 hover:bg-white/10 transition flex justify-center"
+            className="hidden md:flex p-2 rounded-xl text-slate-200 hover:bg-white/10 transition justify-center"
           >
             <ZoomOut className="w-4 h-4" />
           </button>

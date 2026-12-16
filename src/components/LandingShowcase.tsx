@@ -127,24 +127,24 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
   }, []);
 
   return (
-    <div className="fixed bottom-6 left-4 right-20 z-20 flex flex-col gap-3 pointer-events-none animate-slide-up">
+    <div className="fixed bottom-4 left-3 right-3 sm:bottom-6 sm:left-4 sm:right-24 z-20 flex flex-col gap-2.5 sm:gap-3 pointer-events-none animate-slide-up">
       {/* Editorial Headline with Dark Scrim for Readability over Bright Maps */}
-      <div className="max-w-lg px-4 py-3 rounded-2xl bg-slate-950/85 border border-white/15 backdrop-blur-xl shadow-2xl">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-semibold text-sky-300 mb-1.5">
+      <div className="max-w-md sm:max-w-lg px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-slate-950/88 border border-white/15 backdrop-blur-xl shadow-2xl">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[10px] sm:text-[11px] font-semibold text-sky-300 mb-1">
           <Sparkles className="w-3 h-3 text-amber-400" />
           Zero-login · 3D Terrain · Open World Data
         </div>
-        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">
+        <h2 className="font-display font-extrabold text-xl sm:text-3xl text-white tracking-tight">
           Fly anywhere on Earth.
         </h2>
-        <p className="text-xs sm:text-sm text-slate-200 mt-1">
+        <p className="text-[11px] sm:text-sm text-slate-200 mt-0.5 sm:mt-1">
           Pick a dream destination below or search any city or region to see its
           real views, top spots, and routes.
         </p>
       </div>
 
-      {/* Photo-Backed Destination Cards */}
-      <div className="flex items-stretch gap-3 overflow-x-auto custom-scroll pb-1 pointer-events-auto">
+      {/* Photo-Backed Destination Cards (Touch-Friendly Snap Scroll) */}
+      <div className="flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto custom-scroll snap-x snap-mandatory pb-1 pointer-events-auto">
         {FEATURED_CARDS.map((card) => {
           const thumbUrl = thumbs[card.place.id];
           return (
@@ -152,7 +152,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
               key={card.place.id}
               type="button"
               onClick={() => onSelectPlace(card.place)}
-              className={`group relative w-48 sm:w-52 h-28 rounded-2xl overflow-hidden border border-white/20 hover:border-sky-400/80 bg-gradient-to-br ${card.fallbackGradient} shadow-2xl shrink-0 text-left transition-all duration-300 hover:-translate-y-1`}
+              className={`group relative w-40 sm:w-52 h-24 sm:h-28 snap-start rounded-2xl overflow-hidden border border-white/20 hover:border-sky-400/80 bg-gradient-to-br ${card.fallbackGradient} shadow-2xl shrink-0 text-left transition-all duration-300 hover:-translate-y-1`}
             >
               {thumbUrl && (
                 <BlurImage

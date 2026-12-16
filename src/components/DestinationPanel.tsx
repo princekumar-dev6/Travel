@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -7,8 +7,10 @@ import {
   Camera,
   Car,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Cloud,
   Compass,
@@ -136,6 +138,8 @@ export const DestinationPanel: React.FC<DestinationPanelProps> = ({
   const [lightbox, setLightbox] = useState<LightboxData | null>(null);
   const [magazineOpen, setMagazineOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [sheetSnap, setSheetSnap] = useState<'peek' | 'half' | 'full'>('half');
+  const touchStartYRef = useRef<number | null>(null);
 
   useEffect(() => {
     setPhotoIdx(0);
@@ -143,7 +147,39 @@ export const DestinationPanel: React.FC<DestinationPanelProps> = ({
     setVisualMode('photos');
     setActiveTab('overview');
     setMagazineOpen(false);
+    setSheetSnap('half');
   }, [place.id]);
+
+  const cycleSheetSnap = () => {
+    setSheetSnap((prev) =>
+      prev === 'peek' ? 'half' : prev === 'half' ? 'full' : 'peek'
+    );
+  };
+
+  const handleSheetTouchStart = (e: React.TouchEvent) => {
+    touchStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleSheetTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartYRef.current === null) return;
+    const deltaY = e.changedTouches[0].clientY - touchStartYRef.current;
+    touchStartYRef.current = null;
+    if (Math.abs(deltaY) < 28) return;
+    if (deltaY < 0) {
+      // Swiped up -> expand
+      setSheetSnap((prev) => (prev === 'peek' ? 'half' : 'full'));
+    } else {
+      // Swiped down -> collapse
+      setSheetSnap((prev) => (prev === 'full' ? 'half' : 'peek'));
+    }
+  };
+
+  const mobileSheetHeightClass =
+    sheetSnap === 'peek'
+      ? 'h-[210px]'
+      : sheetSnap === 'full'
+        ? 'h-[86dvh]'
+        : 'h-[54dvh]';
 
   const photos = intel?.photos ?? [];
   const streetPhotos = intel?.streetPhotos ?? [];
@@ -174,10 +210,40 @@ export const DestinationPanel: React.FC<DestinationPanelProps> = ({
   return (
     <>
       <aside
-        className={`fixed left-4 top-20 bottom-6 w-[calc(100vw-2rem)] sm:w-[408px] z-20 flex flex-col rounded-3xl bg-slate-950/[0.97] border ${mood.borderGlow} backdrop-blur-2xl shadow-2xl overflow-hidden animate-slide-up`}
+        className={`fixed inset-x-0 bottom-0 ${mobileSheetHeightClass} md:inset-x-auto md:left-4 md:top-20 md:bottom-6 md:h-auto md:w-[368px] lg:w-[408px] z-20 flex flex-col rounded-t-3xl md:rounded-3xl bg-slate-950/[0.97] border-t md:border ${mood.borderGlow} backdrop-blur-2xl shadow-2xl overflow-hidden transition-[height] duration-300 ease-out animate-slide-up`}
       >
+        {/* Mobile Swipeable Bottom Sheet Handle */}
+        <div
+          onTouchStart={handleSheetTouchStart}
+          onTouchEnd={handleSheetTouchEnd}
+          onClick={cycleSheetSnap}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') cycleSheetSnap();
+          }}
+          aria-label="Resize destination panel"
+          className="md:hidden flex items-center justify-between px-4 py-2 bg-slate-950 border-b border-white/10 cursor-pointer shrink-0 select-none"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            {sheetSnap === 'peek'
+              ? 'Tap or swipe up for details'
+              : sheetSnap === 'full'
+                ? 'Tap or swipe down for map'
+                : 'Swipe up/down to resize'}
+          </span>
+          <div className="w-10 h-1 rounded-full bg-white/25" />
+          <span className="text-sky-400">
+            {sheetSnap === 'full' ? (
+              <ChevronDown className="w-4 h-4" />
+            ) : (
+              <ChevronUp className="w-4 h-4" />
+            )}
+          </span>
+        </div>
+
         {/* Hero Visual Gallery (Blur-Up Photos + Progressive KartaView Street View) */}
-        <div className="relative h-56 w-full bg-slate-900 shrink-0 overflow-hidden group">
+        <div className="relative h-36 sm:h-44 md:h-56 w-full bg-slate-900 shrink-0 overflow-hidden group">
           {visualMode === 'street' && currentStreet ? (
             <>
               <BlurImage

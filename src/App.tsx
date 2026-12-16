@@ -454,7 +454,7 @@ export function App() {
       : null;
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-slate-950 select-none">
+    <main className="relative w-screen h-[100dvh] overflow-hidden bg-slate-950 select-none">
       {/* Full-Bleed Interactive 3D World Globe & Terrain Map */}
       <WorldMap3D
         mapStyle={mapStyle}
