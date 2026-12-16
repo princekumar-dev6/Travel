@@ -8,10 +8,13 @@ import { TripPlannerDrawer } from './components/TripPlannerDrawer';
 import { WorldMap3D } from './components/WorldMap3D';
 import {
   addRecentSearch,
+  addTripExpense,
   createTrip,
   deleteTrip,
+  deleteTripExpense,
   ensureDefaultTrip,
   exportAllTripsPayload,
+  getExpensesForTrip,
   getStopsForTrip,
   getUserPreferences,
   getVisitedPlaces,
@@ -21,6 +24,8 @@ import {
   toggleStopInTrip,
   toggleVisitedPlace,
   updateStopNotes,
+  updateStopSchedule,
+  updateTripBudget,
 } from './db/terravistaDb';
 import {
   fetchMultiStopTripRoute,
@@ -30,13 +35,17 @@ import {
 } from './services/openApis';
 import type {
   DestinationIntel,
+  ExpenseCategory,
   JourneyInfo,
   MapStyleMode,
   MultiStopRouteOverlay,
   OriginLocation,
   PlaceSearchResult,
+  StopTimeSlot,
   TopSpot,
+  TransportHub,
   TripCollection,
+  TripExpense,
   TripStop,
   VisitedPlaceRecord,
 } from './types/travel';
@@ -71,6 +80,9 @@ export function App() {
   const [trips, setTrips] = useState<TripCollection[]>([]);
   const [activeTripId, setActiveTripId] = useState<string>('trip_default');
   const [activeTripStops, setActiveTripStops] = useState<TripStop[]>([]);
+  const [activeTripExpenses, setActiveTripExpenses] = useState<TripExpense[]>(
+    []
+  );
   const [visitedPlaces, setVisitedPlaces] = useState<VisitedPlaceRecord[]>([]);
   const [plannerOpen, setPlannerOpen] = useState(false);
 
@@ -98,8 +110,12 @@ export function App() {
         ? preferredTripId
         : allTrips[0].id;
     setActiveTripId(chosenId);
-    const stops = await getStopsForTrip(chosenId);
+    const [stops, expenses] = await Promise.all([
+      getStopsForTrip(chosenId),
+      getExpensesForTrip(chosenId),
+    ]);
     setActiveTripStops(stops);
+    setActiveTripExpenses(expenses);
     return { allTrips, chosenId, stops };
   }, []);
 
@@ -311,8 +327,12 @@ export function App() {
     setIsTourPlaying(false);
     setActiveTripId(tripId);
     saveUserPreferences({ activeTripId: tripId });
-    const stops = await getStopsForTrip(tripId);
+    const [stops, expenses] = await Promise.all([
+      getStopsForTrip(tripId),
+      getExpensesForTrip(tripId),
+    ]);
     setActiveTripStops(stops);
+    setActiveTripExpenses(expenses);
   };
 
   const handleCreateTrip = async (name: string) => {
@@ -390,6 +410,49 @@ export function App() {
     await updateStopNotes(stopId, notes);
     const stops = await getStopsForTrip(activeTripId);
     setActiveTripStops(stops);
+  };
+
+  const handleUpdateStopSchedule = async (
+    stopId: string,
+    patch: { dayNumber?: number; timeSlot?: StopTimeSlot }
+  ) => {
+    await updateStopSchedule(stopId, patch);
+    const stops = await getStopsForTrip(activeTripId);
+    setActiveTripStops(stops);
+  };
+
+  const handleUpdateTripBudget = async (patch: {
+    budgetLimit?: number;
+    currency?: string;
+  }) => {
+    await updateTripBudget(activeTripId, patch);
+    const allTrips = await ensureDefaultTrip();
+    setTrips(allTrips);
+  };
+
+  const handleAddExpense = async (data: {
+    title: string;
+    amount: number;
+    category: ExpenseCategory;
+  }) => {
+    const updated = await addTripExpense(activeTripId, data);
+    setActiveTripExpenses(updated);
+  };
+
+  const handleDeleteExpense = async (expenseId: string) => {
+    const updated = await deleteTripExpense(activeTripId, expenseId);
+    setActiveTripExpenses(updated);
+  };
+
+  const handleFlyToHub = (hub: TransportHub) => {
+    handleSelectPlace({
+      id: hub.id,
+      name: hub.name,
+      displayName: hub.code ? `${hub.name} (${hub.code})` : hub.name,
+      lat: hub.lat,
+      lng: hub.lng,
+      placeKind: 'landmark',
+    });
   };
 
   const handleVisualizeTripRoute = async () => {
@@ -615,6 +678,7 @@ export function App() {
         trips={trips}
         activeTripId={activeTripId}
         stops={activeTripStops}
+        expenses={activeTripExpenses}
         activeTripRoute={activeTripRoute}
         loadingTripRoute={loadingTripRoute}
         isTourPlaying={isTourPlaying}
@@ -625,6 +689,10 @@ export function App() {
         onDeleteTrip={handleDeleteTrip}
         onReorderStops={handleReorderStops}
         onUpdateNotes={handleUpdateNotes}
+        onUpdateStopSchedule={handleUpdateStopSchedule}
+        onUpdateTripBudget={handleUpdateTripBudget}
+        onAddExpense={handleAddExpense}
+        onDeleteExpense={handleDeleteExpense}
         onFlyToStop={(stop) =>
           handleSelectPlace({
             id: stop.placeId,
@@ -635,6 +703,7 @@ export function App() {
             placeKind: 'city',
           })
         }
+        onFlyToHub={handleFlyToHub}
         onRemoveStop={handleRemoveStop}
         onVisualizeTripRoute={handleVisualizeTripRoute}
         onClearTripRoute={() => {

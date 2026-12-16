@@ -1,10 +1,13 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   DestinationIntel,
+  ExpenseCategory,
   MapStyleMode,
   OriginLocation,
   PlaceSearchResult,
+  StopTimeSlot,
   TripCollection,
+  TripExpense,
   TripExportPayload,
   TripStop,
   VisitedPlaceRecord,
@@ -43,6 +46,7 @@ class TerraVistaDB extends Dexie {
   savedStops!: Table<LegacySavedStop, string>;
   trips!: Table<TripCollection, string>;
   tripStops!: Table<TripStop, string>;
+  tripExpenses!: Table<TripExpense, string>;
   visitedPlaces!: Table<VisitedPlaceRecord, string>;
   preferences!: Table<UserPreferencesRecord, string>;
 
@@ -97,6 +101,16 @@ class TerraVistaDB extends Dexie {
       savedStops: 'id, placeId, addedAt',
       trips: 'id, updatedAt',
       tripStops: 'id, tripId, placeId, [tripId+orderIndex]',
+      visitedPlaces: 'id, placeId, country, visitedAt',
+      preferences: 'id',
+    });
+
+    this.version(4).stores({
+      destinationCache: 'cacheKey, expiresAt',
+      savedStops: 'id, placeId, addedAt',
+      trips: 'id, updatedAt',
+      tripStops: 'id, tripId, placeId, [tripId+orderIndex]',
+      tripExpenses: 'id, tripId, category, createdAt',
       visitedPlaces: 'id, placeId, country, visitedAt',
       preferences: 'id',
     });
@@ -215,8 +229,9 @@ export async function createTrip(name: string): Promise<TripCollection> {
 }
 
 export async function deleteTrip(tripId: string): Promise<TripCollection[]> {
-  await db.transaction('rw', db.trips, db.tripStops, async () => {
+  await db.transaction('rw', db.trips, db.tripStops, db.tripExpenses, async () => {
     await db.tripStops.where('tripId').equals(tripId).delete();
+    await db.tripExpenses.where('tripId').equals(tripId).delete();
     await db.trips.delete(tripId);
   });
   return ensureDefaultTrip();
@@ -288,12 +303,55 @@ export async function updateStopNotes(
   await db.tripStops.update(stopId, { notes });
 }
 
+export async function updateStopSchedule(
+  stopId: string,
+  patch: { dayNumber?: number; timeSlot?: StopTimeSlot }
+): Promise<void> {
+  await db.tripStops.update(stopId, patch);
+}
+
+export async function updateTripBudget(
+  tripId: string,
+  patch: { budgetLimit?: number; currency?: string }
+): Promise<void> {
+  await db.trips.update(tripId, { ...patch, updatedAt: Date.now() });
+}
+
+export async function getExpensesForTrip(tripId: string): Promise<TripExpense[]> {
+  const list = await db.tripExpenses.where('tripId').equals(tripId).toArray();
+  return list.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function addTripExpense(
+  tripId: string,
+  data: { title: string; amount: number; category: ExpenseCategory }
+): Promise<TripExpense[]> {
+  await db.tripExpenses.put({
+    id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    tripId,
+    title: data.title.trim(),
+    amount: Math.max(0, data.amount),
+    category: data.category,
+    createdAt: Date.now(),
+  });
+  return getExpensesForTrip(tripId);
+}
+
+export async function deleteTripExpense(
+  tripId: string,
+  expenseId: string
+): Promise<TripExpense[]> {
+  await db.tripExpenses.delete(expenseId);
+  return getExpensesForTrip(tripId);
+}
+
 export async function exportAllTripsPayload(): Promise<TripExportPayload> {
   const trips = await ensureDefaultTrip();
   const bundled = await Promise.all(
     trips.map(async (trip) => ({
       trip,
       stops: await getStopsForTrip(trip.id),
+      expenses: await getExpensesForTrip(trip.id),
     }))
   );
   return {
@@ -326,6 +384,12 @@ export async function importTripsFromJson(
     for (const entry of parsed.trips) {
       if (!entry.trip?.name || !Array.isArray(entry.stops)) continue;
       const newTrip = await createTrip(entry.trip.name);
+      if (entry.trip.budgetLimit || entry.trip.currency) {
+        await updateTripBudget(newTrip.id, {
+          budgetLimit: entry.trip.budgetLimit,
+          currency: entry.trip.currency,
+        });
+      }
       importedTrips++;
       for (let i = 0; i < entry.stops.length; i++) {
         const s = entry.stops[i];
@@ -341,10 +405,22 @@ export async function importTripsFromJson(
           thumbnailUrl: s.thumbnailUrl,
           summary: s.summary,
           notes: s.notes,
+          dayNumber: s.dayNumber ?? 1,
+          timeSlot: s.timeSlot ?? 'anytime',
           orderIndex: i,
           addedAt: Date.now(),
         });
         importedStops++;
+      }
+      if (Array.isArray(entry.expenses)) {
+        for (const exp of entry.expenses) {
+          if (!exp.title || typeof exp.amount !== 'number') continue;
+          await addTripExpense(newTrip.id, {
+            title: exp.title,
+            amount: exp.amount,
+            category: exp.category || 'other',
+          });
+        }
       }
     }
     return { importedTrips, importedStops };

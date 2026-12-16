@@ -14,6 +14,7 @@ import type {
   PlaceSearchResult,
   StreetPhotoItem,
   TopSpot,
+  TransportHub,
   TripStop,
   WeatherSnapshot,
 } from '../types/travel';
@@ -1158,7 +1159,135 @@ export async function fetchMultiStopTripRoute(
 }
 
 // ---------------------------------------------------------------------------
-// 8. MASTER DESTINATION INTELLIGENCE AGGREGATOR (Cached in IndexedDB)
+// 9. "HOW TO REACH" NEAREST AIRPORTS & TRAIN STATIONS (Photon + Overpass, zero key)
+// ---------------------------------------------------------------------------
+
+async function fetchPhotonTransit(
+  lat: number,
+  lng: number,
+  queryWord: 'airport' | 'train station',
+  kind: 'airport' | 'train'
+): Promise<TransportHub[]> {
+  try {
+    const res = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(queryWord)}&lat=${lat.toFixed(
+        4
+      )}&lon=${lng.toFixed(4)}&limit=8&lang=en`
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { features?: PhotonFeature[] };
+    const hubs: TransportHub[] = [];
+    const seen = new Set<string>();
+
+    for (const f of data.features ?? []) {
+      const name = f.properties.name;
+      if (!name) continue;
+      const [hLng, hLat] = f.geometry.coordinates;
+      const distKm = haversineKm({ lat, lng }, { lat: hLat, lng: hLng });
+      const maxDist = kind === 'airport' ? 350 : 120;
+      if (distKm > maxDist) continue;
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      hubs.push({
+        id: `ph_${kind}_${f.properties.osm_id || key}`,
+        name,
+        kind,
+        lat: hLat,
+        lng: hLng,
+        distanceKm: distKm,
+        estDriveHours: Math.max(0.15, (distKm * 1.25) / 45),
+      });
+    }
+    return hubs.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTransportHubs(
+  lat: number,
+  lng: number
+): Promise<TransportHub[]> {
+  // Fast geo-biased Photon lookup (typically <250ms)
+  const [airports, trains] = await Promise.all([
+    fetchPhotonTransit(lat, lng, 'airport', 'airport'),
+    fetchPhotonTransit(lat, lng, 'train station', 'train'),
+  ]);
+
+  if (airports.length > 0 || trains.length > 0) {
+    return [...airports, ...trains];
+  }
+
+  // Fallback to Overpass API with tighter radius
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    const query = `
+      [out:json][timeout:5];
+      (
+        node["aeroway"="aerodrome"]["name"](around:120000,${lat.toFixed(4)},${lng.toFixed(4)});
+        node["railway"="station"]["name"](around:50000,${lat.toFixed(4)},${lng.toFixed(4)});
+      );
+      out 16;
+    `;
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
+    if (!res.ok) return [];
+
+    const data = (await res.json()) as {
+      elements?: Array<{
+        id: number;
+        lat?: number;
+        lon?: number;
+        tags?: {
+          name?: string;
+          'name:en'?: string;
+          iata?: string;
+          aeroway?: string;
+        };
+      }>;
+    };
+
+    const ovAirports: TransportHub[] = [];
+    const ovTrains: TransportHub[] = [];
+    for (const el of data.elements ?? []) {
+      const name = el.tags?.['name:en'] || el.tags?.name;
+      if (typeof el.lat !== 'number' || typeof el.lon !== 'number' || !name) {
+        continue;
+      }
+      const distKm = haversineKm({ lat, lng }, { lat: el.lat, lng: el.lon });
+      const isAirport = el.tags?.aeroway === 'aerodrome';
+      const hub: TransportHub = {
+        id: `hub_${el.id}`,
+        name,
+        kind: isAirport ? 'airport' : 'train',
+        code: el.tags?.iata,
+        lat: el.lat,
+        lng: el.lon,
+        distanceKm: distKm,
+        estDriveHours: Math.max(0.15, (distKm * 1.25) / 45),
+      };
+      if (isAirport) ovAirports.push(hub);
+      else ovTrains.push(hub);
+    }
+
+    ovAirports.sort((a, b) => a.distanceKm - b.distanceKm);
+    ovTrains.sort((a, b) => a.distanceKm - b.distanceKm);
+    return [...ovAirports.slice(0, 3), ...ovTrains.slice(0, 3)];
+  } catch {
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 10. MASTER DESTINATION INTELLIGENCE AGGREGATOR (Cached in IndexedDB)
 // ---------------------------------------------------------------------------
 
 export async function getDestinationIntel(

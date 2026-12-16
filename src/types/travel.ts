@@ -136,9 +136,13 @@ export interface TripCollection {
   id: string;
   name: string;
   coverImageUrl?: string;
+  budgetLimit?: number;
+  currency?: string;
   createdAt: number;
   updatedAt: number;
 }
+
+export type StopTimeSlot = 'morning' | 'afternoon' | 'evening' | 'anytime';
 
 export interface TripStop {
   id: string;
@@ -151,8 +155,37 @@ export interface TripStop {
   thumbnailUrl?: string;
   summary?: string;
   notes?: string;
+  dayNumber?: number;
+  timeSlot?: StopTimeSlot;
   orderIndex: number;
   addedAt: number;
+}
+
+export type ExpenseCategory =
+  | 'transport'
+  | 'stay'
+  | 'food'
+  | 'activity'
+  | 'other';
+
+export interface TripExpense {
+  id: string;
+  tripId: string;
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  createdAt: number;
+}
+
+export interface TransportHub {
+  id: string;
+  name: string;
+  kind: 'airport' | 'train';
+  code?: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+  estDriveHours: number;
 }
 
 export interface MultiStopRouteOverlay {
@@ -183,6 +216,7 @@ export interface TripExportPayload {
   trips: Array<{
     trip: TripCollection;
     stops: TripStop[];
+    expenses?: TripExpense[];
   }>;
 }
 
